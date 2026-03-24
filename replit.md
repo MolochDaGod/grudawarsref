@@ -47,9 +47,62 @@ The game utilizes 8 core Grudge Attributes: Strength, Vitality, Endurance, Dexte
 - **Grudge Online Compendium:** In-game component (`GrudgeOnlinePage.jsx`) with 6 tabs covering game mechanics and lore.
 - **Viewport & Container System:** A reference resolution of 1280x720 is defined. `GameContainer` (`src/components/GameContainer.jsx`) dynamically injects CSS variables for scaling (`--game-scale`, `--ui-scale`, etc.) via a ResizeObserver. A `useGameViewport()` hook provides viewport dimensions and scale to components.
 
+## File Organization
+
+**src/components/** — React UI components, grouped by domain:
+- `admin/` — All admin dashboard editors (AdminDashboard, AdminBattle, AdminBackgrounds, AdminGizmo, AdminIcons, AdminMaker, AdminMap, AdminPvP, AdminSize, AdminSprite, AdminUI)
+- `scenes/` — Interactive scene components (SceneView, CampScene, DungeonScene, OpenFieldScene, PortalScene, TradingPostScene, BossWalkupScene, AirshipScene, NpcSprite)
+- `map/` — World map system (WorldMap, MapOverlay, MapBottomBar, LocationView, mapConstants.js)
+- Root: BattleScreen, CharacterCreate/Sheet, HeroCreate, TrainingScreen, SkillTreeView, InventoryModal, LootPopup, SettingsMenu, GrudaLeaderboard, GrudgeOnlinePage, TitleScreen, IntroCinematic, LobbyScreen, LoadingScreen, AccountPage, DiscordAuth, SpriteAnimation, GameContainer, GameTooltip, GameContextMenu, ErrorBoundary, FrameEditor, ChatBubble, OrnatePanel, PixelBar, PixelSpinner, VideoBackground, AbilityIcon, RankBadge, RadarChart, WorgeMorphPreview, ZoneCutscene, RegionWalkCutscene, HeroCodexTab
+
+**src/data/** — Static game data (flat, all in root):
+- `attributes.js`, `classes.js`, `races.js` — Character definitions
+- `enemies.js`, `battleRows.js` — Combat data
+- `equipment.js`, `skillTrees.js`, `abilityIcons.js` — Progression
+- `spriteMap.js`, `spriteRegistry.js`, `uiSprites.jsx` — Sprite references
+- `cities.js`, `worldMapData.js`, `missions.js`, `quests.js`, `dialogue.js`, `randomEvents.js`, `regionWalkData.js`, `zoneCutscenes.js` — World/quest data
+
+**src/utils/** — Utility modules:
+- `debug.js` — Debug logging with per-category filtering (`gwDebug.enable('battle','store')`)
+- `audioManager.js` — Web Audio API BGM/SFX manager
+- `assetManager.js` — Asset preloading
+- `adminConfig.js`, `adminConstants.js` — Admin panel config
+- `uiLayoutConfig.js`, `viewport.js` — UI scaling system
+- `audioManager.js`, `abilityLoadout.js`, `battlePositionsStorage.js`, `grudaShare.js`, `grudgeUuid.js`
+
+**public/** — Static assets served directly:
+- `sprites/` — Character/enemy sprite sheets (organized by character name); `sprites/environment/` — World map environment tiles (trees, rocks, water, etc.)
+- `effects/` — VFX sprite sheets: `beams/`, `bullet_impact/`, `custom/`, `impact/`, `pixel/`, `retro_impact/`, `slash/`; loose files: named effect sheets
+- `backgrounds/` — Scene/battle backgrounds and card textures
+- `icons/` — UI icons: `food/`, `Icons_Essential/`, `materials/`, `pack/`, `rpg16/`; `backgrounds/` ability icons with `fireball_frame_*.png` / `water_arrow_frame_*.png` sequences
+- `audio/` — Music tracks and SFX
+- `videos/` — All video files (cinematics, unlocks)
+- `ui/` — UI chrome images (hotbar, panels, buttons)
+- `images/` — Logos, loading screens, race/building images
+- `map_nodes/` — World map location node images
+
+**Vite Path Aliases** (use these in new code):
+- `@` → `src/`
+- `@components` → `src/components/`
+- `@admin` → `src/components/admin/`
+- `@scenes` → `src/components/scenes/`
+- `@map` → `src/components/map/`
+- `@data` → `src/data/`
+- `@utils` → `src/utils/`
+- `@stores` → `src/stores/`
+- `@hooks` → `src/hooks/`
+- `@constants` → `src/constants/`
+
+**Debug System** (`src/utils/debug.js`):
+- In the browser console: `gwDebug.enable('battle', 'store', 'map')` then refresh
+- `gwDebug.enableAll()` — enable all categories
+- `gwDebug.status()` — show active categories
+- Categories: `battle`, `store`, `map`, `audio`, `scene`, `pvp`, `admin`, `sprite`, `ui`, `asset`
+- In code: `import debug from '@utils/debug'; debug.log('battle', 'turn started', data);`
+
 ## External Dependencies
 - **React 19**
-- **Vite**
+- **Vite** (with path aliases: @, @components, @admin, @scenes, @map, @data, @utils, @stores, @hooks, @constants)
 - **Zustand**
 - **Express**
 - **discord.js v14**
