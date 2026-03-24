@@ -16,6 +16,7 @@ import { BATTLE, BATTLE_LAYERS } from '../constants/layers';
 import { getIconPlacement } from '../utils/uiLayoutConfig';
 import { adminConfig } from '../utils/adminConfig';
 import { BATTLE_BACKGROUNDS, STORAGE_KEY as BG_STORAGE_KEY } from './admin/AdminBackgrounds';
+import BattleDebugOverlay from './BattleDebugOverlay';
 
 const LAYER_STYLE = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, pointerEvents: 'none' };
 function BattleLayer({ z, children, interactive }) {
@@ -3960,6 +3961,7 @@ function BattleScreenInner() {
         )}
       </div>
       </BattleLayer>
+      <BattleDebugOverlay containerRef={battleContainerRef} />
     </div>
   );
 }

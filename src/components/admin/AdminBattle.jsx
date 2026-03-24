@@ -155,6 +155,14 @@ export default function AdminBattle() {
   const [dragging, setDragging] = useState(null);
   const [selectedUnit, setSelectedUnit] = useState(null);
   const [tab, setTab] = useState('formations');
+  const [inspectorPins, setInspectorPins] = useState([]);
+  const [inspectorCursor, setInspectorCursor] = useState(null);
+  const [inspectorPickedColor, setInspectorPickedColor] = useState(null);
+  const [inspectorShowGrid, setInspectorShowGrid] = useState(true);
+  const [inspectorShowRulers, setInspectorShowRulers] = useState(true);
+  const [inspectorZoom, setInspectorZoom] = useState(1);
+  const inspectorCanvasRef = useRef(null);
+  const inspectorContainerRef = useRef(null);
   const [copied, setCopied] = useState('');
   const [playerRace, setPlayerRace] = useState('human');
   const [playerClass, setPlayerClass] = useState('warrior');
@@ -420,7 +428,7 @@ export default function AdminBattle() {
           overflowY: 'auto', padding: 8,
         }}>
           <div style={{ display: 'flex', gap: 3, marginBottom: 8, flexWrap: 'wrap' }}>
-            {['formations', 'sprites', 'actionbar', 'zones'].map(t => (
+            {['formations', 'sprites', 'actionbar', 'zones', 'inspector'].map(t => (
               <button key={t} onClick={() => setTab(t)} style={{
                 flex: 1, padding: '4px 0', borderRadius: 4, cursor: 'pointer',
                 fontSize: '0.55rem', fontWeight: 700, textTransform: 'uppercase',
@@ -712,6 +720,84 @@ export default function AdminBattle() {
               ))}
             </>
           )}
+
+          {tab === 'inspector' && (
+            <>
+              <div style={{ fontSize: '0.65rem', color: '#06b6d4', fontWeight: 700, marginBottom: 6 }}>⊹ COORDINATE INSPECTOR</div>
+              <div style={{ fontSize: '0.55rem', color: '#64748b', marginBottom: 8, lineHeight: 1.5 }}>
+                Click on the arena to pin a coordinate marker. Hover to see live x/y percentages.
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 3, marginBottom: 8 }}>
+                {[
+                  ['Grid', inspectorShowGrid, setInspectorShowGrid, '#f59e0b'],
+                  ['Rulers', inspectorShowRulers, setInspectorShowRulers, '#06b6d4'],
+                ].map(([label, val, setter, color]) => (
+                  <button key={label} onClick={() => setter(v => !v)} style={{
+                    flex: 1, background: val ? `${color}22` : 'transparent',
+                    border: `1px solid ${val ? color : '#2a3040'}`,
+                    color: val ? color : '#6b7280',
+                    borderRadius: 3, padding: '2px 0', fontSize: '0.55rem', cursor: 'pointer',
+                  }}>{label}</button>
+                ))}
+              </div>
+              <button onClick={() => setInspectorPins([])} style={{ ...btnStyle('#ef4444'), width: '100%', marginBottom: 6, fontSize: '0.55rem' }}>
+                Clear Pins
+              </button>
+              {inspectorCursor && (
+                <div style={{
+                  background: 'rgba(6,182,212,0.1)', border: '1px solid rgba(6,182,212,0.3)',
+                  borderRadius: 4, padding: '4px 8px', marginBottom: 6,
+                  fontSize: '0.6rem', fontFamily: 'monospace', color: '#06b6d4',
+                }}>
+                  🎯 x: {inspectorCursor.x.toFixed(2)}%<br />
+                  &nbsp;&nbsp;&nbsp;y: {inspectorCursor.y.toFixed(2)}%
+                </div>
+              )}
+              {inspectorPickedColor && (
+                <div style={{
+                  background: 'rgba(0,0,0,0.4)', border: '1px solid rgba(255,255,255,0.1)',
+                  borderRadius: 4, padding: '4px 8px', marginBottom: 6,
+                  display: 'flex', alignItems: 'center', gap: 6,
+                }}>
+                  <div style={{ width: 20, height: 20, borderRadius: 3, background: inspectorPickedColor.hex, border: '1px solid rgba(255,255,255,0.2)', flexShrink: 0 }} />
+                  <div style={{ fontSize: '0.55rem', fontFamily: 'monospace', color: '#e2e8f0' }}>
+                    <div>{inspectorPickedColor.hex}</div>
+                    <div style={{ color: '#94a3b8' }}>rgb({inspectorPickedColor.r},{inspectorPickedColor.g},{inspectorPickedColor.b})</div>
+                  </div>
+                </div>
+              )}
+              {inspectorPins.length > 0 && (
+                <div>
+                  <div style={{ fontSize: '0.6rem', color: '#a78bfa', fontWeight: 700, marginBottom: 4 }}>📌 Pins ({inspectorPins.length})</div>
+                  <div style={{ maxHeight: 200, overflowY: 'auto' }}>
+                    {inspectorPins.map((pin, i) => (
+                      <div key={pin.id} style={{
+                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                        padding: '2px 4px', marginBottom: 2,
+                        background: 'rgba(167,139,250,0.08)', borderRadius: 3,
+                        border: '1px solid rgba(167,139,250,0.15)',
+                      }}>
+                        <div style={{ fontSize: '0.55rem', fontFamily: 'monospace', color: '#c4b5fd' }}>
+                          #{i+1} x:{pin.x.toFixed(1)}% y:{pin.y.toFixed(1)}%
+                        </div>
+                        <button onClick={() => setInspectorPins(p => p.filter(m => m.id !== pin.id))} style={{
+                          background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 10, padding: 0,
+                        }}>✕</button>
+                      </div>
+                    ))}
+                  </div>
+                  <button onClick={() => {
+                    const txt = inspectorPins.map((p, i) => `#${i+1}: x:${p.x.toFixed(2)}%, y:${p.y.toFixed(2)}%`).join('\n');
+                    navigator.clipboard.writeText(txt);
+                    setCopied('pins');
+                    setTimeout(() => setCopied(''), 2000);
+                  }} style={{ ...btnStyle('#a78bfa'), width: '100%', marginTop: 4, fontSize: '0.55rem' }}>
+                    {copied === 'pins' ? '✓ Copied!' : 'Copy Pins to Clipboard'}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
         </div>
 
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }}>
@@ -743,6 +829,152 @@ export default function AdminBattle() {
                 </React.Fragment>
               ))}
             </svg>
+
+            {tab === 'inspector' && (
+              <>
+                <div
+                  data-inspector-overlay="true"
+                  style={{
+                    position: 'absolute',
+                    top: inspectorShowRulers ? 20 : 0,
+                    left: inspectorShowRulers ? 20 : 0,
+                    right: 0, bottom: 0,
+                    zIndex: 500,
+                    cursor: 'crosshair',
+                  }}
+                  onMouseMove={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const x = ((e.clientX - rect.left) / rect.width) * 100;
+                    const y = ((e.clientY - rect.top) / rect.height) * 100;
+                    setInspectorCursor({ x: Math.max(0, Math.min(100, x)), y: Math.max(0, Math.min(100, y)) });
+                  }}
+                  onMouseLeave={() => setInspectorCursor(null)}
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const x = ((e.clientX - rect.left) / rect.width) * 100;
+                    const y = ((e.clientY - rect.top) / rect.height) * 100;
+                    setInspectorPins(prev => [...prev, { id: Date.now(), x: parseFloat(x.toFixed(2)), y: parseFloat(y.toFixed(2)) }]);
+                  }}
+                />
+                <canvas
+                  ref={inspectorCanvasRef}
+                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, pointerEvents: 'none', zIndex: 0 }}
+                />
+                {inspectorShowRulers && (
+                  <>
+                    <div style={{ position: 'absolute', top: 0, left: 20, right: 0, height: 20, background: 'rgba(0,0,0,0.75)', borderBottom: '1px solid rgba(6,182,212,0.4)', zIndex: 20, pointerEvents: 'none', overflow: 'hidden' }}>
+                      {Array.from({ length: 20 }, (_, i) => {
+                        const pct = (i + 1) * 5;
+                        return (
+                          <div key={i} style={{ position: 'absolute', left: `${pct}%`, top: 0, height: '100%', borderLeft: '1px solid rgba(6,182,212,0.25)', display: 'flex', alignItems: 'flex-end', paddingBottom: 2, paddingLeft: 2 }}>
+                            {(i + 1) % 2 === 0 && <span style={{ fontSize: 7, color: 'rgba(6,182,212,0.8)', lineHeight: 1, userSelect: 'none' }}>{pct}</span>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div style={{ position: 'absolute', top: 20, left: 0, bottom: 0, width: 20, background: 'rgba(0,0,0,0.75)', borderRight: '1px solid rgba(6,182,212,0.4)', zIndex: 20, pointerEvents: 'none', overflow: 'hidden' }}>
+                      {Array.from({ length: 20 }, (_, i) => {
+                        const pct = (i + 1) * 5;
+                        return (
+                          <div key={i} style={{ position: 'absolute', top: `${pct}%`, left: 0, width: '100%', borderTop: '1px solid rgba(6,182,212,0.25)', display: 'flex', justifyContent: 'flex-end', paddingRight: 2, alignItems: 'flex-start' }}>
+                            {(i + 1) % 2 === 0 && <span style={{ fontSize: 7, color: 'rgba(6,182,212,0.8)', lineHeight: 1, writingMode: 'vertical-rl', textOrientation: 'mixed', userSelect: 'none' }}>{pct}</span>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div style={{ position: 'absolute', top: 0, left: 0, width: 20, height: 20, background: 'rgba(0,0,0,0.85)', border: '1px solid rgba(6,182,212,0.4)', zIndex: 21, pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <span style={{ fontSize: 6, color: 'rgba(6,182,212,0.6)' }}>%</span>
+                    </div>
+                  </>
+                )}
+                {inspectorShowGrid && (
+                  <svg style={{ position: 'absolute', inset: inspectorShowRulers ? '20px 0 0 20px' : 0, width: inspectorShowRulers ? 'calc(100% - 20px)' : '100%', height: inspectorShowRulers ? 'calc(100% - 20px)' : '100%', pointerEvents: 'none', zIndex: 10 }}>
+                    {Array.from({ length: 19 }, (_, i) => {
+                      const pct = (i + 1) * 5;
+                      return (
+                        <React.Fragment key={i}>
+                          <line x1={`${pct}%`} y1="0" x2={`${pct}%`} y2="100%"
+                            stroke={pct % 10 === 0 ? 'rgba(245,158,11,0.25)' : 'rgba(255,255,255,0.07)'}
+                            strokeWidth={pct % 10 === 0 ? 0.8 : 0.4} />
+                          <line x1="0" y1={`${pct}%`} x2="100%" y2={`${pct}%`}
+                            stroke={pct % 10 === 0 ? 'rgba(245,158,11,0.25)' : 'rgba(255,255,255,0.07)'}
+                            strokeWidth={pct % 10 === 0 ? 0.8 : 0.4} />
+                        </React.Fragment>
+                      );
+                    })}
+                  </svg>
+                )}
+                {inspectorCursor && (
+                  <svg style={{
+                    position: 'absolute',
+                    left: inspectorShowRulers ? 20 : 0,
+                    top: inspectorShowRulers ? 20 : 0,
+                    width: inspectorShowRulers ? 'calc(100% - 20px)' : '100%',
+                    height: inspectorShowRulers ? 'calc(100% - 20px)' : '100%',
+                    pointerEvents: 'none', zIndex: 15, overflow: 'visible',
+                  }}>
+                    <line
+                      x1={`${inspectorCursor.x}%`} y1="0"
+                      x2={`${inspectorCursor.x}%`} y2="100%"
+                      stroke="#06b6d4" strokeWidth="1" strokeDasharray="4 3" opacity="0.9"
+                    />
+                    <line
+                      x1="0" y1={`${inspectorCursor.y}%`}
+                      x2="100%" y2={`${inspectorCursor.y}%`}
+                      stroke="#06b6d4" strokeWidth="1" strokeDasharray="4 3" opacity="0.9"
+                    />
+                    <circle
+                      cx={`${inspectorCursor.x}%`} cy={`${inspectorCursor.y}%`}
+                      r="4" fill="none" stroke="#06b6d4" strokeWidth="1.5"
+                    />
+                    <circle
+                      cx={`${inspectorCursor.x}%`} cy={`${inspectorCursor.y}%`}
+                      r="1.5" fill="#06b6d4"
+                    />
+                    <rect
+                      x={`${Math.min(inspectorCursor.x, 78)}%`}
+                      y={`${Math.min(inspectorCursor.y + 2, 92)}%`}
+                      width="62" height="22" rx="3"
+                      fill="rgba(0,0,0,0.8)" stroke="rgba(6,182,212,0.6)" strokeWidth="0.8"
+                    />
+                    <text
+                      x={`${Math.min(inspectorCursor.x, 78)}%`}
+                      y={`${Math.min(inspectorCursor.y + 2, 92)}%`}
+                      dx="5" dy="9"
+                      fill="#06b6d4" fontSize="7" fontFamily="monospace"
+                    >x: {inspectorCursor.x.toFixed(1)}%</text>
+                    <text
+                      x={`${Math.min(inspectorCursor.x, 78)}%`}
+                      y={`${Math.min(inspectorCursor.y + 2, 92)}%`}
+                      dx="5" dy="18"
+                      fill="#06b6d4" fontSize="7" fontFamily="monospace"
+                    >y: {inspectorCursor.y.toFixed(1)}%</text>
+                  </svg>
+                )}
+                {inspectorPins.map((pin, i) => (
+                  <div key={pin.id} style={{
+                    position: 'absolute',
+                    left: `calc(${pin.x}% + ${inspectorShowRulers ? 20 : 0}px)`,
+                    top: `calc(${pin.y}% + ${inspectorShowRulers ? 20 : 0}px)`,
+                    transform: 'translate(-50%, -100%)',
+                    zIndex: 16, pointerEvents: 'none',
+                    display: 'flex', flexDirection: 'column', alignItems: 'center',
+                  }}>
+                    <div style={{
+                      background: 'rgba(167,139,250,0.92)', color: '#1a0050',
+                      fontSize: 7, fontFamily: 'monospace', fontWeight: 700,
+                      padding: '2px 4px', borderRadius: 2, whiteSpace: 'nowrap',
+                      lineHeight: 1.4, border: '1px solid rgba(167,139,250,0.5)',
+                      boxShadow: '0 2px 6px rgba(0,0,0,0.6)',
+                    }}>
+                      #{i+1} {pin.x.toFixed(1)}%,{pin.y.toFixed(1)}%
+                    </div>
+                    <div style={{ width: 1, height: 8, background: '#a78bfa', opacity: 0.9 }} />
+                    <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#a78bfa', border: '1.5px solid #fff', boxShadow: '0 0 4px rgba(167,139,250,0.8)' }} />
+                  </div>
+                ))}
+              </>
+            )}
 
             {showZones && zones.map((zone, idx) => zone.visible && (
               <div
